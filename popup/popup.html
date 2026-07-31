@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        width: 620px;
+        margin: 0;
+        padding: 10px;
+        font: 12px/1.4 system-ui, sans-serif;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 8px;
+      }
+      #count {
+        color: #666;
+        font-weight: normal;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 3px 6px;
+        border-bottom: 1px solid #eee;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      th {
+        background: #f6f6f6;
+      }
+      .time {
+        width: 70px;
+      }
+      .domain {
+        width: 170px;
+      }
+      .type {
+        width: 80px;
+      }
+      #empty {
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Invisible Internet <span id="count"></span></h1>
+    <table>
+      <thead>
+        <tr>
+          <th class="time">Time</th>
+          <th class="domain">Domain</th>
+          <th class="type">Type</th>
+          <th>URL</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" hidden>No requests recorded for this tab yet.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>
