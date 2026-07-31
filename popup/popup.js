@@ -1,3 +1,5 @@
+const REFRESH_MS = 1000;
+
 function formatTime(timestamp) {
   return new Date(timestamp).toLocaleTimeString();
 }
@@ -53,21 +55,33 @@ function renderSection(prefix, events, toCells, label) {
   document.getElementById(`${prefix}sEmpty`).hidden = events.length > 0;
 }
 
-async function load() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab) return;
-  const data = await chrome.runtime.sendMessage({
-    type: "getEvents",
-    tabId: tab.id
-  });
-  renderSection("request", data?.requests || [], requestCells, "requests");
-  renderSection(
-    "fingerprint",
-    data?.fingerprints || [],
-    fingerprintCells,
-    "attempts"
-  );
-  renderSection("cookie", data?.cookies || [], cookieCells, "sets");
+function renderTables(data) {
+  renderSection("request", data.requests, requestCells, "requests");
+  renderSection("fingerprint", data.fingerprints, fingerprintCells, "attempts");
+  renderSection("cookie", data.cookies, cookieCells, "sets");
 }
 
-load();
+async function refresh(tabId) {
+  const response = await chrome.runtime.sendMessage({
+    type: "getEvents",
+    tabId
+  });
+  const data = {
+    pageDomain: response?.pageDomain || "",
+    requests: response?.requests || [],
+    fingerprints: response?.fingerprints || [],
+    cookies: response?.cookies || []
+  };
+  document.getElementById("pageDomain").textContent = data.pageDomain;
+  Graph.update(data);
+  renderTables(data);
+}
+
+async function start() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) return;
+  await refresh(tab.id);
+  setInterval(() => refresh(tab.id), REFRESH_MS);
+}
+
+start();

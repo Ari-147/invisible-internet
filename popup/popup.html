@@ -11,7 +11,7 @@
       }
       h1 {
         font-size: 13px;
-        margin: 0 0 8px;
+        margin: 0 0 6px;
       }
       h2 {
         font-size: 12px;
@@ -20,6 +20,34 @@
       .count {
         color: #666;
         font-weight: normal;
+      }
+      #graph {
+        display: block;
+        background: #fafafa;
+        border: 1px solid #eee;
+        border-radius: 3px;
+      }
+      #legend {
+        margin: 6px 0 0;
+        color: #666;
+      }
+      #legend span {
+        margin-right: 12px;
+        white-space: nowrap;
+      }
+      #legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 4px;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: #444;
       }
       table {
         width: 100%;
@@ -83,57 +111,72 @@
     </style>
   </head>
   <body>
-    <h1>Invisible Internet</h1>
+    <h1>Invisible Internet <span class="count" id="pageDomain"></span></h1>
 
-    <h2>Requests <span class="count" id="requestCount"></span></h2>
-    <table>
-      <thead>
-        <tr>
-          <th class="time">Time</th>
-          <th class="party">Party</th>
-          <th class="domain">Domain</th>
-          <th class="type">Type</th>
-          <th>URL</th>
-        </tr>
-      </thead>
-      <tbody id="requestRows"></tbody>
-    </table>
-    <p class="empty" id="requestsEmpty" hidden>
-      No requests recorded for this tab yet.
+    <svg id="graph"></svg>
+    <p id="legend">
+      <span><i style="background: #1a73e8"></i>this site</span>
+      <span><i style="background: #b3261e"></i>known tracker</span>
+      <span><i style="background: #c77700"></i>third party</span>
+      <span>node size = events seen</span>
     </p>
 
-    <h2>Fingerprinting <span class="count" id="fingerprintCount"></span></h2>
-    <table>
-      <thead>
-        <tr>
-          <th class="time">Time</th>
-          <th class="api">API</th>
-          <th class="method">Method</th>
-          <th>Script</th>
-        </tr>
-      </thead>
-      <tbody id="fingerprintRows"></tbody>
-    </table>
-    <p class="empty" id="fingerprintsEmpty" hidden>
-      No fingerprinting attempts detected for this tab yet.
-    </p>
+    <details>
+      <summary>Raw events</summary>
 
-    <h2>Cookies <span class="count" id="cookieCount"></span></h2>
-    <table>
-      <thead>
-        <tr>
-          <th class="time">Time</th>
-          <th class="party">Party</th>
-          <th class="domain">Domain</th>
-          <th class="source">Source</th>
-          <th class="name">Name</th>
-        </tr>
-      </thead>
-      <tbody id="cookieRows"></tbody>
-    </table>
-    <p class="empty" id="cookiesEmpty" hidden>
-      No cookie sets recorded for this tab yet.
-    </p>
+      <h2>Requests <span class="count" id="requestCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="party">Party</th>
+            <th class="domain">Domain</th>
+            <th class="type">Type</th>
+            <th>URL</th>
+          </tr>
+        </thead>
+        <tbody id="requestRows"></tbody>
+      </table>
+      <p class="empty" id="requestsEmpty" hidden>
+        No requests recorded for this tab yet.
+      </p>
+
+      <h2>Fingerprinting <span class="count" id="fingerprintCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="api">API</th>
+            <th class="method">Method</th>
+            <th>Script</th>
+          </tr>
+        </thead>
+        <tbody id="fingerprintRows"></tbody>
+      </table>
+      <p class="empty" id="fingerprintsEmpty" hidden>
+        No fingerprinting attempts detected for this tab yet.
+      </p>
+
+      <h2>Cookies <span class="count" id="cookieCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="party">Party</th>
+            <th class="domain">Domain</th>
+            <th class="source">Source</th>
+            <th class="name">Name</th>
+          </tr>
+        </thead>
+        <tbody id="cookieRows"></tbody>
+      </table>
+      <p class="empty" id="cookiesEmpty" hidden>
+        No cookie sets recorded for this tab yet.
+      </p>
+    </details>
+
+    <script src="lib/d3.min.js"></script>
+    <script src="graph.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

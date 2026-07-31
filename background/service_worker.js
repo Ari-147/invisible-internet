@@ -149,6 +149,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "getEvents") {
     sendResponse({
+      pageDomain: pageDomainByTab.get(message.tabId) || "",
       requests: eventsByTab.get(message.tabId) || [],
       fingerprints: fingerprintsByTab.get(message.tabId) || [],
       cookies: cookiesByTab.get(message.tabId) || []
