@@ -71,6 +71,12 @@
       .method {
         width: 165px;
       }
+      .source {
+        width: 55px;
+      }
+      .name {
+        width: 175px;
+      }
       .empty {
         color: #666;
       }
@@ -110,6 +116,23 @@
     </table>
     <p class="empty" id="fingerprintsEmpty" hidden>
       No fingerprinting attempts detected for this tab yet.
+    </p>
+
+    <h2>Cookies <span class="count" id="cookieCount"></span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="time">Time</th>
+          <th class="party">Party</th>
+          <th class="domain">Domain</th>
+          <th class="source">Source</th>
+          <th class="name">Name</th>
+        </tr>
+      </thead>
+      <tbody id="cookieRows"></tbody>
+    </table>
+    <p class="empty" id="cookiesEmpty" hidden>
+      No cookie sets recorded for this tab yet.
     </p>
     <script src="popup.js"></script>
   </body>

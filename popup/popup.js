@@ -33,6 +33,16 @@ function fingerprintCells(event) {
   ];
 }
 
+function cookieCells(event) {
+  return [
+    ["time", formatTime(event.timestamp)],
+    [`party party-${event.party}`, event.party],
+    ["domain", event.domain],
+    ["source", event.source],
+    ["name", event.name]
+  ];
+}
+
 function renderSection(prefix, events, toCells, label) {
   const newest = events.slice().reverse();
   document
@@ -57,6 +67,7 @@ async function load() {
     fingerprintCells,
     "attempts"
   );
+  renderSection("cookie", data?.cookies || [], cookieCells, "sets");
 }
 
 load();

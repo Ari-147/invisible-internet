@@ -3,7 +3,7 @@
   "name": "Invisible Internet",
   "version": "0.1.0",
   "description": "Observe-only visualizer for third-party requests, trackers, fingerprinting, and cookies.",
-  "permissions": ["webRequest", "activeTab"],
+  "permissions": ["webRequest", "activeTab", "cookies"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background/service_worker.js",

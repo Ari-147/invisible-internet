@@ -6,6 +6,8 @@ const MAX_EVENTS = 200;
 const eventsByTab = new Map();
 // tabId -> Fingerprint event[]
 const fingerprintsByTab = new Map();
+// tabId -> Cookie event[]
+const cookiesByTab = new Map();
 // tabId -> registrable domain of the top-level page
 const pageDomainByTab = new Map();
 
@@ -22,10 +24,12 @@ fetch(chrome.runtime.getURL("data/tracker_domains.json"))
 // The worker can start on a request, so early events may be classified
 // against an empty list; fix them up once the list arrives.
 function reclassifyAll() {
-  for (const [tabId, events] of eventsByTab) {
-    const page = pageDomainByTab.get(tabId);
-    for (const event of events) {
-      event.party = classify(event.domain, page, trackers);
+  for (const store of [eventsByTab, cookiesByTab]) {
+    for (const [tabId, events] of store) {
+      const page = pageDomainByTab.get(tabId);
+      for (const event of events) {
+        event.party = classify(event.domain, page, trackers);
+      }
     }
   }
 }
@@ -38,11 +42,21 @@ function domainOf(url) {
   }
 }
 
+function partyFor(domain, tabId) {
+  return classify(domain, pageDomainByTab.get(tabId), trackers);
+}
+
 function record(store, tabId, event) {
   const events = store.get(tabId) || [];
   events.push(event);
   if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
   store.set(tabId, events);
+}
+
+function clearTab(tabId) {
+  eventsByTab.delete(tabId);
+  fingerprintsByTab.delete(tabId);
+  cookiesByTab.delete(tabId);
 }
 
 function toRequestEvent(details) {
@@ -54,17 +68,27 @@ function toRequestEvent(details) {
     domain,
     initiator: details.initiator || null,
     type: details.type,
-    party: classify(domain, pageDomainByTab.get(details.tabId), trackers),
+    party: partyFor(domain, details.tabId),
     timestamp: details.timeStamp
   };
+}
+
+function recordCookie(tabId, { domain, name, source, timestamp }) {
+  record(cookiesByTab, tabId, {
+    tabId,
+    domain,
+    name,
+    party: partyFor(domain, tabId),
+    source,
+    timestamp
+  });
 }
 
 chrome.webRequest.onBeforeRequest.addListener(
   (details) => {
     if (details.tabId < 0) return;
     if (details.type === "main_frame") {
-      eventsByTab.delete(details.tabId);
-      fingerprintsByTab.delete(details.tabId);
+      clearTab(details.tabId);
       pageDomainByTab.set(
         details.tabId,
         registrableDomain(domainOf(details.url))
@@ -75,18 +99,35 @@ chrome.webRequest.onBeforeRequest.addListener(
   { urls: ["<all_urls>"] }
 );
 
+// chrome.cookies gives no originating tab, so HTTP-set cookies are
+// attributed to whichever tab is active when they land.
+chrome.cookies.onChanged.addListener(async (change) => {
+  if (change.removed) return;
+  const [tab] = await chrome.tabs.query({
+    active: true,
+    lastFocusedWindow: true
+  });
+  if (!tab) return;
+  recordCookie(tab.id, {
+    domain: change.cookie.domain.replace(/^\./, ""),
+    name: change.cookie.name,
+    source: "http",
+    timestamp: Date.now()
+  });
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => {
-  eventsByTab.delete(tabId);
-  fingerprintsByTab.delete(tabId);
+  clearTab(tabId);
   pageDomainByTab.delete(tabId);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const senderTabId = sender.tab?.id;
+
   if (message.type === "fingerprint") {
-    const tabId = sender.tab?.id;
-    if (tabId === undefined) return;
-    record(fingerprintsByTab, tabId, {
-      tabId,
+    if (senderTabId === undefined) return;
+    record(fingerprintsByTab, senderTabId, {
+      tabId: senderTabId,
       api: message.api,
       method: message.method,
       scriptUrl: message.scriptUrl,
@@ -94,10 +135,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     return;
   }
+
+  if (message.type === "cookie") {
+    if (senderTabId === undefined) return;
+    recordCookie(senderTabId, {
+      domain: message.domain,
+      name: message.name,
+      source: "js",
+      timestamp: message.timestamp
+    });
+    return;
+  }
+
   if (message.type === "getEvents") {
     sendResponse({
       requests: eventsByTab.get(message.tabId) || [],
-      fingerprints: fingerprintsByTab.get(message.tabId) || []
+      fingerprints: fingerprintsByTab.get(message.tabId) || [],
+      cookies: cookiesByTab.get(message.tabId) || []
     });
   }
 });
