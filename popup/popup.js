@@ -2,15 +2,8 @@ function formatTime(timestamp) {
   return new Date(timestamp).toLocaleTimeString();
 }
 
-function renderRow(event) {
+function renderRow(cells) {
   const tr = document.createElement("tr");
-  const cells = [
-    ["time", formatTime(event.timestamp)],
-    [`party party-${event.party}`, event.party],
-    ["domain", event.domain],
-    ["type", event.type],
-    ["url", event.url]
-  ];
   for (const [cls, text] of cells) {
     const td = document.createElement("td");
     td.className = cls;
@@ -21,21 +14,49 @@ function renderRow(event) {
   return tr;
 }
 
-function render(events) {
+function requestCells(event) {
+  return [
+    ["time", formatTime(event.timestamp)],
+    [`party party-${event.party}`, event.party],
+    ["domain", event.domain],
+    ["type", event.type],
+    ["url", event.url]
+  ];
+}
+
+function fingerprintCells(event) {
+  return [
+    ["time", formatTime(event.timestamp)],
+    ["api", event.api],
+    ["method", event.method],
+    ["script", event.scriptUrl]
+  ];
+}
+
+function renderSection(prefix, events, toCells, label) {
   const newest = events.slice().reverse();
-  document.getElementById("rows").replaceChildren(...newest.map(renderRow));
-  document.getElementById("count").textContent = `— ${events.length} requests`;
-  document.getElementById("empty").hidden = events.length > 0;
+  document
+    .getElementById(`${prefix}Rows`)
+    .replaceChildren(...newest.map((event) => renderRow(toCells(event))));
+  document.getElementById(`${prefix}Count`).textContent =
+    `— ${events.length} ${label}`;
+  document.getElementById(`${prefix}sEmpty`).hidden = events.length > 0;
 }
 
 async function load() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
-  const events = await chrome.runtime.sendMessage({
+  const data = await chrome.runtime.sendMessage({
     type: "getEvents",
     tabId: tab.id
   });
-  render(events || []);
+  renderSection("request", data?.requests || [], requestCells, "requests");
+  renderSection(
+    "fingerprint",
+    data?.fingerprints || [],
+    fingerprintCells,
+    "attempts"
+  );
 }
 
 load();

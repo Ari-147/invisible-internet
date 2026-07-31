@@ -4,6 +4,8 @@ const MAX_EVENTS = 200;
 
 // tabId -> Request event[]
 const eventsByTab = new Map();
+// tabId -> Fingerprint event[]
+const fingerprintsByTab = new Map();
 // tabId -> registrable domain of the top-level page
 const pageDomainByTab = new Map();
 
@@ -36,11 +38,11 @@ function domainOf(url) {
   }
 }
 
-function record(event) {
-  const events = eventsByTab.get(event.tabId) || [];
+function record(store, tabId, event) {
+  const events = store.get(tabId) || [];
   events.push(event);
   if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
-  eventsByTab.set(event.tabId, events);
+  store.set(tabId, events);
 }
 
 function toRequestEvent(details) {
@@ -62,23 +64,40 @@ chrome.webRequest.onBeforeRequest.addListener(
     if (details.tabId < 0) return;
     if (details.type === "main_frame") {
       eventsByTab.delete(details.tabId);
+      fingerprintsByTab.delete(details.tabId);
       pageDomainByTab.set(
         details.tabId,
         registrableDomain(domainOf(details.url))
       );
     }
-    record(toRequestEvent(details));
+    record(eventsByTab, details.tabId, toRequestEvent(details));
   },
   { urls: ["<all_urls>"] }
 );
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   eventsByTab.delete(tabId);
+  fingerprintsByTab.delete(tabId);
   pageDomainByTab.delete(tabId);
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "fingerprint") {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined) return;
+    record(fingerprintsByTab, tabId, {
+      tabId,
+      api: message.api,
+      method: message.method,
+      scriptUrl: message.scriptUrl,
+      timestamp: message.timestamp
+    });
+    return;
+  }
   if (message.type === "getEvents") {
-    sendResponse(eventsByTab.get(message.tabId) || []);
+    sendResponse({
+      requests: eventsByTab.get(message.tabId) || [],
+      fingerprints: fingerprintsByTab.get(message.tabId) || []
+    });
   }
 });

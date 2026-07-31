@@ -13,7 +13,11 @@
         font-size: 13px;
         margin: 0 0 8px;
       }
-      #count {
+      h2 {
+        font-size: 12px;
+        margin: 14px 0 6px;
+      }
+      .count {
         color: #666;
         font-weight: normal;
       }
@@ -59,13 +63,23 @@
       .party-unknown {
         color: #666;
       }
-      #empty {
+      .api {
+        width: 70px;
+        color: #6a1b9a;
+        font-weight: 600;
+      }
+      .method {
+        width: 165px;
+      }
+      .empty {
         color: #666;
       }
     </style>
   </head>
   <body>
-    <h1>Invisible Internet <span id="count"></span></h1>
+    <h1>Invisible Internet</h1>
+
+    <h2>Requests <span class="count" id="requestCount"></span></h2>
     <table>
       <thead>
         <tr>
@@ -76,9 +90,27 @@
           <th>URL</th>
         </tr>
       </thead>
-      <tbody id="rows"></tbody>
+      <tbody id="requestRows"></tbody>
     </table>
-    <p id="empty" hidden>No requests recorded for this tab yet.</p>
+    <p class="empty" id="requestsEmpty" hidden>
+      No requests recorded for this tab yet.
+    </p>
+
+    <h2>Fingerprinting <span class="count" id="fingerprintCount"></span></h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="time">Time</th>
+          <th class="api">API</th>
+          <th class="method">Method</th>
+          <th>Script</th>
+        </tr>
+      </thead>
+      <tbody id="fingerprintRows"></tbody>
+    </table>
+    <p class="empty" id="fingerprintsEmpty" hidden>
+      No fingerprinting attempts detected for this tab yet.
+    </p>
     <script src="popup.js"></script>
   </body>
 </html>
