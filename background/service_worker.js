@@ -1,4 +1,5 @@
 import { classify, registrableDomain } from "../classification/classify.js";
+import { computeScore } from "../scoring/score.js";
 
 const MAX_EVENTS = 200;
 
@@ -10,13 +11,16 @@ const fingerprintsByTab = new Map();
 const cookiesByTab = new Map();
 // tabId -> registrable domain of the top-level page
 const pageDomainByTab = new Map();
+// tabId -> Score record, invalidated by every new event
+const scoresByTab = new Map();
 
-let trackers = new Set();
+// domain -> "tracker" | "ad-auction"; Map.has() also satisfies classify()
+let trackers = new Map();
 
 fetch(chrome.runtime.getURL("data/tracker_domains.json"))
   .then((response) => response.json())
   .then((list) => {
-    trackers = new Set(list);
+    trackers = new Map(list.map((entry) => [entry.domain, entry.category]));
     reclassifyAll();
   })
   .catch((error) => console.error("tracker list failed to load", error));
@@ -32,6 +36,7 @@ function reclassifyAll() {
       }
     }
   }
+  scoresByTab.clear();
 }
 
 function domainOf(url) {
@@ -51,12 +56,35 @@ function record(store, tabId, event) {
   events.push(event);
   if (events.length > MAX_EVENTS) events.splice(0, events.length - MAX_EVENTS);
   store.set(tabId, events);
+  scoresByTab.delete(tabId);
+}
+
+// Recomputed on the first read after any new event, so a burst of requests
+// costs one pass instead of one per request.
+function scoreFor(tabId) {
+  let score = scoresByTab.get(tabId);
+  if (!score) {
+    score = {
+      tabId,
+      ...computeScore(
+        {
+          requests: eventsByTab.get(tabId) || [],
+          fingerprints: fingerprintsByTab.get(tabId) || [],
+          cookies: cookiesByTab.get(tabId) || []
+        },
+        trackers
+      )
+    };
+    scoresByTab.set(tabId, score);
+  }
+  return score;
 }
 
 function clearTab(tabId) {
   eventsByTab.delete(tabId);
   fingerprintsByTab.delete(tabId);
   cookiesByTab.delete(tabId);
+  scoresByTab.delete(tabId);
 }
 
 function toRequestEvent(details) {
@@ -152,7 +180,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       pageDomain: pageDomainByTab.get(message.tabId) || "",
       requests: eventsByTab.get(message.tabId) || [],
       fingerprints: fingerprintsByTab.get(message.tabId) || [],
-      cookies: cookiesByTab.get(message.tabId) || []
+      cookies: cookiesByTab.get(message.tabId) || [],
+      score: scoreFor(message.tabId)
     });
   }
 });

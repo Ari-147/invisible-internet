@@ -21,6 +21,37 @@
         color: #666;
         font-weight: normal;
       }
+      #scorePanel {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px;
+      }
+      #score {
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+        min-width: 72px;
+        text-align: center;
+      }
+      #scoreLabel {
+        color: #666;
+        font-size: 11px;
+        text-align: center;
+        margin-top: 2px;
+      }
+      #breakdown {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 2px 18px;
+      }
+      #breakdown div {
+        white-space: nowrap;
+      }
+      #breakdown b {
+        display: inline-block;
+        min-width: 28px;
+      }
       #graph {
         display: block;
         background: #fafafa;
@@ -112,6 +143,19 @@
   </head>
   <body>
     <h1>Invisible Internet <span class="count" id="pageDomain"></span></h1>
+
+    <div id="scorePanel">
+      <div>
+        <div id="score">–</div>
+        <div id="scoreLabel">surveillance<br />score / 100</div>
+      </div>
+      <div id="breakdown">
+        <div><b id="bTrackerRequests">0</b> tracker requests</div>
+        <div><b id="bThirdPartyCookies">0</b> third-party cookies</div>
+        <div><b id="bAdAuctionHits">0</b> ad-auction hits</div>
+        <div><b id="bFingerprintAttempts">0</b> fingerprint attempts</div>
+      </div>
+    </div>
 
     <svg id="graph"></svg>
     <p id="legend">

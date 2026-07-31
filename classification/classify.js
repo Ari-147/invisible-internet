@@ -29,14 +29,16 @@ function listHas(trackerList, domain) {
 }
 
 // A list entry matches the host itself or any of its parent domains, so
-// "doubleclick.net" also covers "stats.g.doubleclick.net".
-function isListedTracker(hostname, trackerList) {
-  if (!trackerList) return false;
-  const labels = hostname.split(".");
+// "doubleclick.net" also covers "stats.g.doubleclick.net". Returns the entry
+// that matched, so callers can look up its category.
+export function matchedListDomain(hostname, trackerList) {
+  if (!trackerList) return null;
+  const labels = normalize(hostname).split(".");
   for (let i = 0; i < labels.length - 1; i++) {
-    if (listHas(trackerList, labels.slice(i).join("."))) return true;
+    const candidate = labels.slice(i).join(".");
+    if (listHas(trackerList, candidate)) return candidate;
   }
-  return false;
+  return null;
 }
 
 export function classify(requestDomain, pageTopLevelDomain, trackerList) {
@@ -44,5 +46,5 @@ export function classify(requestDomain, pageTopLevelDomain, trackerList) {
   if (!host) return "third-party";
   const page = registrableDomain(pageTopLevelDomain);
   if (page && registrableDomain(host) === page) return "first-party";
-  return isListedTracker(host, trackerList) ? "tracker" : "third-party";
+  return matchedListDomain(host, trackerList) ? "tracker" : "third-party";
 }

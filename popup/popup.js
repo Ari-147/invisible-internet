@@ -55,6 +55,23 @@ function renderSection(prefix, events, toCells, label) {
   document.getElementById(`${prefix}sEmpty`).hidden = events.length > 0;
 }
 
+function scoreColor(score) {
+  if (score >= 75) return "#b3261e";
+  if (score >= 50) return "#c77700";
+  if (score >= 25) return "#a58100";
+  return "#1e6b34";
+}
+
+function renderScore(record) {
+  const score = document.getElementById("score");
+  score.textContent = record.score;
+  score.style.color = scoreColor(record.score);
+  for (const [signal, count] of Object.entries(record.breakdown)) {
+    document.getElementById(`b${signal[0].toUpperCase()}${signal.slice(1)}`)
+      .textContent = count;
+  }
+}
+
 function renderTables(data) {
   renderSection("request", data.requests, requestCells, "requests");
   renderSection("fingerprint", data.fingerprints, fingerprintCells, "attempts");
@@ -70,9 +87,11 @@ async function refresh(tabId) {
     pageDomain: response?.pageDomain || "",
     requests: response?.requests || [],
     fingerprints: response?.fingerprints || [],
-    cookies: response?.cookies || []
+    cookies: response?.cookies || [],
+    score: response?.score
   };
   document.getElementById("pageDomain").textContent = data.pageDomain;
+  if (data.score) renderScore(data.score);
   Graph.update(data);
   renderTables(data);
 }
