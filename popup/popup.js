@@ -6,6 +6,7 @@ function renderRow(event) {
   const tr = document.createElement("tr");
   const cells = [
     ["time", formatTime(event.timestamp)],
+    [`party party-${event.party}`, event.party],
     ["domain", event.domain],
     ["type", event.type],
     ["url", event.url]

@@ -6,7 +6,8 @@
   "permissions": ["webRequest", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "background": {
-    "service_worker": "background/service_worker.js"
+    "service_worker": "background/service_worker.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "popup/popup.html"
