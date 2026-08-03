@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        width: 620px;
+        margin: 0;
+        padding: 10px;
+        font: 12px/1.4 system-ui, sans-serif;
+      }
+      h1 {
+        font-size: 13px;
+        margin: 0 0 6px;
+      }
+      h2 {
+        font-size: 12px;
+        margin: 14px 0 6px;
+      }
+      .count {
+        color: #666;
+        font-weight: normal;
+      }
+      #scorePanel {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px;
+      }
+      #score {
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 1;
+        min-width: 72px;
+        text-align: center;
+      }
+      #scoreLabel {
+        color: #666;
+        font-size: 11px;
+        text-align: center;
+        margin-top: 2px;
+      }
+      #breakdown {
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 2px 18px;
+      }
+      #breakdown div {
+        white-space: nowrap;
+      }
+      #breakdown b {
+        display: inline-block;
+        min-width: 28px;
+      }
+      #graph {
+        display: block;
+        background: #fafafa;
+        border: 1px solid #eee;
+        border-radius: 3px;
+      }
+      #legend {
+        margin: 6px 0 0;
+        color: #666;
+      }
+      #legend span {
+        margin-right: 12px;
+        white-space: nowrap;
+      }
+      #legend i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 4px;
+      }
+      details {
+        margin-top: 12px;
+      }
+      summary {
+        cursor: pointer;
+        color: #444;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 3px 6px;
+        border-bottom: 1px solid #eee;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      th {
+        background: #f6f6f6;
+      }
+      .time {
+        width: 70px;
+      }
+      .domain {
+        width: 170px;
+      }
+      .type {
+        width: 80px;
+      }
+      .party {
+        width: 85px;
+      }
+      .party-tracker {
+        color: #b3261e;
+        font-weight: 600;
+      }
+      .party-third-party {
+        color: #a15c00;
+      }
+      .party-first-party {
+        color: #1e6b34;
+      }
+      .party-unknown {
+        color: #666;
+      }
+      .api {
+        width: 70px;
+        color: #6a1b9a;
+        font-weight: 600;
+      }
+      .method {
+        width: 165px;
+      }
+      .source {
+        width: 55px;
+      }
+      .name {
+        width: 175px;
+      }
+      .empty {
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Invisible Internet <span class="count" id="pageDomain"></span></h1>
+
+    <div id="scorePanel">
+      <div>
+        <div id="score">–</div>
+        <div id="scoreLabel">surveillance<br />score / 100</div>
+      </div>
+      <div id="breakdown">
+        <div><b id="bTrackerRequests">0</b> tracker requests</div>
+        <div><b id="bThirdPartyCookies">0</b> third-party cookies</div>
+        <div><b id="bAdAuctionHits">0</b> ad-auction hits</div>
+        <div><b id="bFingerprintAttempts">0</b> fingerprint attempts</div>
+      </div>
+    </div>
+
+    <svg id="graph"></svg>
+    <p id="legend">
+      <span><i style="background: #1a73e8"></i>this site</span>
+      <span><i style="background: #b3261e"></i>known tracker</span>
+      <span><i style="background: #c77700"></i>third party</span>
+      <span>node size = events seen</span>
+    </p>
+
+    <details>
+      <summary>Raw events</summary>
+
+      <h2>Requests <span class="count" id="requestCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="party">Party</th>
+            <th class="domain">Domain</th>
+            <th class="type">Type</th>
+            <th>URL</th>
+          </tr>
+        </thead>
+        <tbody id="requestRows"></tbody>
+      </table>
+      <p class="empty" id="requestsEmpty" hidden>
+        No requests recorded for this tab yet.
+      </p>
+
+      <h2>Fingerprinting <span class="count" id="fingerprintCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="api">API</th>
+            <th class="method">Method</th>
+            <th>Script</th>
+          </tr>
+        </thead>
+        <tbody id="fingerprintRows"></tbody>
+      </table>
+      <p class="empty" id="fingerprintsEmpty" hidden>
+        No fingerprinting attempts detected for this tab yet.
+      </p>
+
+      <h2>Cookies <span class="count" id="cookieCount"></span></h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="time">Time</th>
+            <th class="party">Party</th>
+            <th class="domain">Domain</th>
+            <th class="source">Source</th>
+            <th class="name">Name</th>
+          </tr>
+        </thead>
+        <tbody id="cookieRows"></tbody>
+      </table>
+      <p class="empty" id="cookiesEmpty" hidden>
+        No cookie sets recorded for this tab yet.
+      </p>
+    </details>
+
+    <script src="lib/d3.min.js"></script>
+    <script src="graph.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
